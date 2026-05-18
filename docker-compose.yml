@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  # [컨테이너 1] 데이터베이스 전용 서버 (PostgreSQL)
+  db:
+    image: postgres:15-alpine
+    container_name: lotto_db
+    environment:
+      POSTGRES_DB: lottodb
+      POSTGRES_USER: lotto_user
+      POSTGRES_PASSWORD: password123
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  # [컨테이너 2] 우리가 만든 Django 웹 서버
+  web:
+    build: .
+    container_name: lotto_web
+    # 컨테이너가 켜질 때 DB가 준비되면 바로 테이블을 만들고(migrate) 서버를 켭니다.
+    command: >
+      sh -c "python manage.py migrate &&
+              python manage.py runserver 0.0.0.0:8000"
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+    environment:
+      - DB_HOST=db
+      - DB_NAME=lottodb
+      - DB_USER=lotto_user
+      - DB_PASSWORD=password123
+
+volumes:
+  postgres_data:

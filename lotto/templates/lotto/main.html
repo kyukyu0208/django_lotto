@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>6/45 로또 시스템</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; background-color: #f9f9f9; }
+        .container { max-width: 800px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        h1, h2 { color: #333; }
+        .box { border: 1px solid #ddd; padding: 15px; margin-bottom: 20px; border-radius: 5px; background: #fafafa; }
+        .ball { display: inline-block; width: 40px; height: 40px; line-height: 40px; text-align: center; border-radius: 50%; background: #ffc107; color: black; font-weight: bold; margin-right: 5px; }
+        .bonus { background: #17a2b8; color: white; }
+        .btn { padding: 10px 15px; background: #28a745; color: white; border: none; border-radius: 3px; cursor: pointer; }
+        .btn-blue { background: #007bff; }
+        input[type="number"] { width: 50px; padding: 5px; text-align: center; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
+        th { background-color: #f2f2f2; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🎟️ 6/45 로또 서비스</h1>
+    <p>안녕하세요, <strong>{{ user.username }}</strong>님! (로그아웃은 어드민 페이지를 이용해 주세요)</p>
+    <hr>
+
+    {% if current_round %}
+        <div class="box">
+            <h2>현재 진행 회차: {{ current_round.round_number }}회차</h2>
+            <p>추첨 상태: 
+                {% if current_round.is_drawn %}
+                    <span style="color: green; font-weight: bold;">추첨 완료</span>
+                {% else %}
+                    <span style="color: red; font-weight: bold;">구매 가능 (추첨 전)</span>
+                {% endif %}
+            </p>
+            
+            {% if current_round.is_drawn %}
+                <h3>🎉 당첨 번호 🎉</h3>
+                <div class="ball">{{ current_round.num1 }}</div>
+                <div class="ball">{{ current_round.num2 }}</div>
+                <div class="ball">{{ current_round.num3 }}</div>
+                <div class="ball">{{ current_round.num4 }}</div>
+                <div class="ball">{{ current_round.num5 }}</div>
+                <div class="ball">{{ current_round.num6 }}</div>
+                <span> + 보너스 </span>
+                <div class="ball bonus">{{ current_round.bonus_num }}</div>
+            {% else %}
+                <p style="color: #666;">아직 추첨 전입니다. 관리자가 추첨을 진행하면 당첨 번호가 공개됩니다.</p>
+            {% endif %}
+        </div>
+
+        {% if not current_round.is_drawn %}
+        <div class="box">
+            <h2>🛒 복권 구매하기</h2>
+            
+            <form action="{% url 'buy_ticket' %}" method="post" style="display: inline-block; margin-right: 20px;">
+                {% csrf_token %}
+                <input type="hidden" name="purchase_type" value="A">
+                <button type="submit" class="btn">✨ 자동 번호 구매</button>
+            </form>
+
+            <form action="{% url 'buy_ticket' %}" method="post" style="display: inline-block; margin-top: 15px;">
+                {% csrf_token %}
+                <input type="hidden" name="purchase_type" value="M">
+                <span>✍️ 수동 번호 입력 (1~45): </span>
+                <input type="number" name="n1" min="1" max="45" required>
+                <input type="number" name="n2" min="1" max="45" required>
+                <input type="number" name="n3" min="1" max="45" required>
+                <input type="number" name="n4" min="1" max="45" required>
+                <input type="number" name="n5" min="1" max="45" required>
+                <input type="number" name="n6" min="1" max="45" required>
+                <button type="submit" class="btn btn-blue">수동 구매</button>
+            </form>
+        </div>
+        {% endif %}
+
+        <div class="box">
+            <h2>📊 나의 복권 구매 및 당첨 내역</h2>
+            {% if my_tickets %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>티켓 ID</th>
+                            <th>구분</th>
+                            <th>선택 번호</th>
+                            <th>당첨 결과</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ticket in my_tickets %}
+                        <tr>
+                            <td>{{ ticket.id }}</td>
+                            <td>{{ ticket.get_purchase_type_display }}</td>
+                            <td>
+                                <strong>{{ ticket.n1 }}, {{ ticket.n2 }}, {{ ticket.n3 }}, {{ ticket.n4 }}, {{ ticket.n5 }}, {{ ticket.n6 }}</strong>
+                            </td>
+                            <td>
+                                {% if ticket.winning_result == "1등" or ticket.winning_result == "2등" or ticket.winning_result == "3등" or ticket.winning_result == "4등" or ticket.winning_result == "5등" %}
+                                    <span style="color: blue; font-weight: bold;">{{ ticket.winning_result }}</span>
+                                {% else %}
+                                    <span>{{ ticket.winning_result }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p>이번 회차에 구매한 복권이 없습니다.</p>
+            {% endif %}
+        </div>
+    {% else %}
+        <p>등록된 로또 회차가 없습니다. 관리자 페이지에서 회차를 먼저 생성해 주세요.</p>
+    {% endif %}
+</div>
+
+</body>
+</html>
